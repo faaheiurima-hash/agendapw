@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Mediak</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f3ef;--surface:#fff;--surface2:#faf9f7;--border:#e8e4de;
+  --text:#1a1714;--muted:#7a746c;--muted2:#b5afa8;
+  --red:#c0392b;--red-l:#fdf0ee;
+  --teal:#e07a1a;--teal-l:#fff4e8;
+  --amber:#2d7a3a;--amber-l:#f0f9f1;
+  --blue:#1a5fa8;--blue-l:#eef4fc;
+  --green:#2d7a3a;--green-l:#f0f9f1;
+  --purple:#6b3fa0;--purple-l:#f5f0fc;
+  --pink:#a0266b;--pink-l:#fdf0f7;
+  --r:10px;--sh:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:18px 16px 60px}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.hdr h1{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.hdr p{font-size:12px;color:var(--muted);margin-top:1px}
+.sync-wrap{display:flex;align-items:center;gap:8px}
+.sync-status{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.sync-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:all .15s;color:var(--muted)}
+.sync-btn:hover{background:var(--bg);color:var(--text)}
+.sync-btn.spinning{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.day-nav{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;box-shadow:var(--sh);overflow:hidden}
+.nav-btn{width:48px;height:54px;border:none;background:transparent;font-size:20px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.nav-btn:hover{background:var(--bg);color:var(--text)}
+.nav-btn:active{transform:scale(.93)}
+.day-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 8px;border-left:1px solid var(--border);border-right:1px solid var(--border);cursor:pointer;transition:background .15s;user-select:none}
+.day-center:hover{background:var(--bg)}
+.day-name-el{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.day-date-el{font-size:16px;font-weight:600;letter-spacing:-.2px;margin-top:1px}
+.day-date-el.is-today{color:var(--red)}
+.day-sub-el{font-size:10px;color:var(--muted2);font-family:'DM Mono',monospace;margin-top:1px}
+.today-pill{font-size:10px;font-weight:600;background:var(--red-l);color:var(--red);border-radius:8px;padding:1px 7px;margin-top:3px;display:none}
+.today-pill.show{display:inline-block}
+
+.brief{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:16px;box-shadow:var(--sh)}
+.brief-hdr{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.brief-icon{width:28px;height:28px;border-radius:7px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:14px}
+.brief-hdr h2{font-size:13px;font-weight:600}
+.brief-count{font-size:11px;font-weight:500;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 7px;color:var(--muted);margin-left:auto}
+.ev-list{display:flex;flex-direction:column;gap:5px}
+.ev-row{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:7px;background:var(--surface2);border:1px solid var(--border)}
+.ev-left{display:flex;flex-direction:column;align-items:center;width:38px;flex-shrink:0;padding-top:1px}
+.ev-time-top{font-size:10px;font-weight:600;font-family:'DM Mono',monospace;color:var(--muted);line-height:1.2;text-align:center}
+.ev-dot{width:6px;height:6px;border-radius:50%;margin:3px auto}
+.ev-time-bot{font-size:9px;font-family:'DM Mono',monospace;color:var(--muted2);line-height:1.2;text-align:center}
+.ev-info{flex:1;min-width:0}
+.ev-title{font-size:12px;font-weight:500;line-height:1.3}
+.ev-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
+.ev-cal{font-size:10px;margin-top:4px;font-weight:600;padding:1px 6px;border-radius:4px;display:inline-block}
+.allday-badge{font-size:9px;font-weight:600;font-family:'DM Mono',monospace;color:var(--muted2);text-align:center;line-height:1.3}
+.brief-empty{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0}
+.brief-note{margin-top:10px;padding:8px 11px;border-radius:7px;font-size:12px;display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.note-ok{background:var(--green-l);color:var(--green)}
+.note-info{background:var(--blue-l);color:var(--blue)}
+.note-past{background:var(--surface2);color:var(--muted)}
+
+.c-red{background:var(--red-l);color:var(--red)}
+.c-teal{background:var(--teal-l);color:var(--teal)}
+.c-perso{background:var(--blue-l);color:var(--blue)}
+.c-famille{background:var(--pink-l);color:var(--pink)}
+.c-default{background:var(--surface2);color:var(--muted)}
+
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;box-shadow:var(--sh)}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px;border-radius:7px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s}
+.tab:hover{background:var(--bg);color:var(--text)}
+.tab.active{color:var(--text);background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tab-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.panel{display:none}.panel.active{display:block}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:5px;letter-spacing:.04em;text-transform:uppercase}
+.b-red{background:var(--red-l);color:var(--red)}
+.b-teal{background:var(--teal-l);color:var(--teal)}
+.b-amber{background:var(--amber-l);color:var(--amber)}
+.b-purple{background:var(--purple-l);color:var(--purple)}
+.card-hdr h3{font-size:13px;font-weight:600}
+.prog-inline{font-size:11px;color:var(--muted);margin-left:auto}
+
+.sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2);padding:10px 0 6px;border-top:1px solid var(--border);margin-top:2px}
+.sec:first-of-type{border-top:none;padding-top:0;margin-top:0}
+
+.task-list{list-style:none}
+.task-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);padding:7px 0;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;transition:color .12s}
+.task-item:last-child{border-bottom:none}
+.task-item.done{color:var(--muted2);text-decoration:line-through}
+.freq{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted2);margin-left:auto;white-space:nowrap;flex-shrink:0;padding-left:6px}
+.cb{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border);background:var(--surface);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;position:relative}
+.task-item.done .cb{background:var(--green);border-color:var(--green)}
+.task-item.done .cb::after{content:'';position:absolute;width:4px;height:7px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg) translateY(-1px)}
+
+.prog-wrap{margin-top:12px}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.prog-bar{height:3px;border-radius:2px;background:var(--border);overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width .3s}
+.f-red{background:var(--red)}.f-teal{background:var(--teal)}.f-amber{background:var(--amber)}
+
+.my-sec{margin-top:13px;border-top:1px solid var(--border);padding-top:12px}
+.my-sec-hdr{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.add-row{display:flex;gap:6px;margin-bottom:7px}
+.add-input{flex:1;border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);background:var(--surface2);outline:none;transition:border .15s}
+.add-input:focus{border-color:var(--muted)}
+.add-btn{padding:7px 12px;border-radius:7px;border:none;background:var(--text);color:#fff;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+.add-btn:hover{opacity:.82}
+.custom-list{list-style:none}
+.custom-item{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--border);color:var(--text)}
+.custom-item:last-child{border-bottom:none}
+.custom-item.done{color:var(--muted2);text-decoration:line-through}
+.custom-item.done .cb{background:var(--green);border-color:var(--green)}
+.custom-item.done .cb::after{content:'';position:absolute;width:4px;height:7px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg) translateY(-1px)}
+.del-btn{margin-left:auto;width:22px;height:22px;border-radius:5px;border:none;background:transparent;color:var(--muted2);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.del-btn:hover{background:var(--red-l);color:var(--red)}
+
+.stories-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:16px;box-shadow:var(--sh)}
+.stories-hdr{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.stories-icon{width:28px;height:28px;border-radius:7px;background:var(--red-l);display:flex;align-items:center;justify-content:center;font-size:14px}
+.stories-hdr h2{font-size:13px;font-weight:600}
+.stories-count{font-size:11px;font-weight:500;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 7px;color:var(--muted);margin-left:auto}
+.story-item{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);margin-bottom:5px;user-select:none}
+.story-item.published .story-title{text-decoration:line-through;color:var(--muted2)}
+.story-item.published .story-cb{background:var(--green);border-color:var(--green)}
+.story-item.published .story-cb::after{content:'';position:absolute;width:4px;height:7px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg) translateY(-1px)}
+.story-cb{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border);background:var(--surface);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s;position:relative;cursor:pointer}
+.story-body{flex:1;min-width:0}
+.story-meta{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.story-time{font-size:10px;font-weight:600;font-family:'DM Mono',monospace;color:var(--muted)}
+.story-fmt{font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px}
+.story-title{font-size:12px;font-weight:500;line-height:1.35;color:var(--text)}
+.story-cal{font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px;margin-top:4px;display:inline-block}
+.story-del{margin-left:auto;width:22px;height:22px;border-radius:5px;border:none;background:transparent;color:var(--muted2);font-size:12px;cursor:pointer;flex-shrink:0;transition:all .15s}
+.story-del:hover{background:var(--red-l);color:var(--red)}
+.stories-add-btns{display:flex;gap:8px;margin-top:10px}
+.stories-empty{font-size:12px;color:var(--muted);font-style:italic;padding:2px 0}
+.ev-row{cursor:pointer;transition:opacity .15s}
+.ev-row.ev-done{opacity:.4}
+.ev-row.ev-done .ev-title{text-decoration:line-through;color:var(--muted2)}
+.ev-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);background:var(--surface);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;position:relative;margin-top:2px;cursor:pointer}
+.ev-row.ev-done .ev-check{background:var(--green);border-color:var(--green)}
+.ev-row.ev-done .ev-check::after{content:'';position:absolute;width:4px;height:7px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg) translateY(-1px)}
+.smodal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end;justify-content:center;padding:16px}
+.smodal-overlay.open{display:flex}
+.smodal{background:var(--surface);border-radius:16px;padding:20px;width:100%;max-width:480px}
+.smodal h3{font-size:14px;font-weight:600;margin-bottom:14px}
+.smodal-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.smodal-field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.smodal-field input,.smodal-field select,.smodal-field textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;width:100%}
+.smodal-field textarea{resize:vertical;min-height:70px}
+.smodal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.smodal-cancel{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 16px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted)}
+.smodal-ok{border:none;border-radius:8px;padding:8px 20px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div><h1>Dashboard</h1><p>Mediak — Social Media</p></div>
+  <div class="sync-wrap">
+    <span class="sync-status" id="syncStatus">—</span>
+    <div class="sync-btn" id="syncBtn" onclick="fetchEvents()" title="Actualiser">↻</div>
+  </div>
+</div>
+
+<div class="day-nav">
+  <button class="nav-btn" onclick="changeDay(-1)">&#8592;</button>
+  <div class="day-center" onclick="goToday()">
+    <div class="day-name-el" id="navDayName"></div>
+    <div class="day-date-el" id="navDayDate"></div>
+    <div class="day-sub-el" id="navDaySub"></div>
+    <div class="today-pill" id="todayPill">Aujourd'hui</div>
+  </div>
+  <button class="nav-btn" onclick="changeDay(1)">&#8594;</button>
+</div>
+
+<div class="brief">
+  <div class="brief-hdr">
+    <div class="brief-icon">📅</div>
+    <h2>Agenda du jour</h2>
+    <span class="brief-count" id="briefCount">—</span>
+  </div>
+  <div class="ev-list" id="briefEvents"><div class="brief-empty">Chargement…</div></div>
+  <div class="brief-note note-ok" id="briefNote">✅ Bonne journée !</div>
+</div>
+
+<div class="stories-section">
+  <div class="stories-hdr">
+    <div class="stories-icon">📱</div>
+    <h2>Stories du jour</h2>
+    <span class="stories-count" id="storiesCount">—</span>
+  </div>
+  <div id="storiesList"></div>
+  <div class="stories-add-btns">
+    <button class="add-btn" style="background:var(--red);flex:1" onclick="sOpenModal('red')">+ RED</button>
+    <button class="add-btn" style="background:var(--teal);flex:1" onclick="sOpenModal('teanani')">+ Te Anani</button>
+  </div>
+</div>
+
+<div class="smodal-overlay" id="smodal" onclick="if(event.target===this)sCloseModal()">
+  <div class="smodal">
+    <h3 id="smodal-title">Nouvelle story</h3>
+    <div class="smodal-field"><label>Heure</label><input type="time" id="s-time" value="09:00"></div>
+    <div class="smodal-field"><label>Format</label><select id="s-format"><option>Photo</option><option>Vidéo</option><option>Boomerang</option><option>Sondage</option><option>Quiz</option><option>Texte</option><option>Compte à rebours</option><option>Autre</option></select></div>
+    <div class="smodal-field"><label>Idée</label><textarea id="s-idea" placeholder="Ex: Photo du plat du jour…"></textarea></div>
+    <div class="smodal-actions">
+      <button class="smodal-cancel" onclick="sCloseModal()">Annuler</button>
+      <button class="smodal-ok" id="smodal-ok" onclick="sSaveStory()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('red',this)"><span class="tab-dot" style="background:var(--red)"></span>RED</button>
+  <button class="tab" onclick="switchTab('teanani',this)"><span class="tab-dot" style="background:var(--teal)"></span>Te Anani</button>
+  <button class="tab" onclick="switchTab('mataiea',this)"><span class="tab-dot" style="background:var(--amber)"></span>Mataiea</button>
+  <button class="tab" onclick="switchTab('perso',this)"><span class="tab-dot" style="background:var(--purple)"></span>Perso</button>
+</div>
+
+<!-- RED -->
+<div id="panel-red" class="panel active">
+<div class="card">
+  <div class="card-hdr"><span class="badge b-red">RED</span><h3>Restaurant</h3><span class="prog-inline" id="red-prog">0%</span></div>
+  <div class="sec">Chaque jour</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="red-j1" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Publier stories du jour<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="red-j2" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Regarder publication du jour dans Agenda › publier<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="red-j3" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Check et répondre aux messages<span class="freq">QUOTIDIEN</span></li>
+  </ul>
+  <div class="sec">Chaque lundi matin</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="red-l1" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Publier couverture AM<span class="freq">LUNDI</span></li>
+    <li class="task-item" data-key="red-l2" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Publier agenda semaine dans canal<span class="freq">LUNDI</span></li>
+    <li class="task-item" data-key="red-l3" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Publier story du jour<span class="freq">LUNDI</span></li>
+  </ul>
+  <div class="sec">Chaque semaine</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="red-s1" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Planning story semaine pro<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="red-s2" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Filmer story semaine pro<span class="freq">MER, JEU</span></li>
+    <li class="task-item" data-key="red-s3" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Trier dans dossiers par jour story semaine pro<span class="freq">VENDREDI</span></li>
+    <li class="task-item" data-key="red-s4" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Planning vidéo semaine pro<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="red-s5" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Filmer vidéos semaine pro<span class="freq">MER, JEU</span></li>
+    <li class="task-item" data-key="red-s6" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Edit vidéos semaine pro<span class="freq">VENDREDI</span></li>
+    <li class="task-item" data-key="red-s7" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Rentrer CA dans tableau et analyser<span class="freq">LUN, MER</span></li>
+    <li class="task-item" data-key="red-s8" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Faire contenu du canal fb<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="red-s9" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Ranger stories AM, spé dans stories à la une<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="red-s10" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Chercher idées de vidéos<span class="freq">LUNDI</span></li>
+    <li class="task-item" data-key="red-s11" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Mettre à jour agenda de la semaine pro<span class="freq">VENDREDI</span></li>
+  </ul>
+  <div class="sec">Chaque mois</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="red-m1" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Rappel spécialités du mois à sortir<span class="freq">SEM DU 10</span></li>
+    <li class="task-item" data-key="red-m2" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Shooting spécialités du mois<span class="freq">SEM DU 15</span></li>
+    <li class="task-item" data-key="red-m3" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Edit shooting spé du mois › trier dans dossier<span class="freq"></span></li>
+    <li class="task-item" data-key="red-m4" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Faire menus spé du mois › drive › imprimer<span class="freq"></span></li>
+    <li class="task-item" data-key="red-m5" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Màj Foodease spé du mois › drive<span class="freq"></span></li>
+    <li class="task-item" data-key="red-m6" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Mettre à jour tableau TO DO<span class="freq"></span></li>
+    <li class="task-item" data-key="red-m7" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Faire toutes les couvertures AM du mois<span class="freq">DERNIÈRE SEM</span></li>
+    <li class="task-item" data-key="red-m8" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Faire affiches AM ⇒ tableau craie resto<span class="freq">DERNIÈRE SEM</span></li>
+  </ul>
+  <div class="sec">1ère semaine du mois</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="red-p1" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Planning shooting du mois › contenu du mois pro<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p2" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Batch content contenu du mois pro<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p3" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Calendrier éditorial des 2 prochains mois<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p4" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Voir pour événements du mois, mois pro<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p5" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Voir affiches à faire, tryptiques<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p6" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Voir jeux du mois<span class="freq"></span></li>
+    <li class="task-item" data-key="red-p7" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Envoyer confirmation aux AM du mois<span class="freq"></span></li>
+  </ul>
+  <div class="prog-wrap">
+    <div class="prog-lbl"><span>Avancement</span><span id="red-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill f-red" id="red-bar" style="width:0%"></div></div>
+  </div>
+  <div class="my-sec">
+    <div class="my-sec-hdr">✏️ Mes tâches</div>
+    <div class="add-row"><input class="add-input" id="red-in" placeholder="Ajouter une tâche…" onkeydown="if(event.key==='Enter')addTask('red')"><button class="add-btn" onclick="addTask('red')">+ Ajouter</button></div>
+    <ul class="custom-list" id="red-custom"></ul>
+  </div>
+</div>
+</div>
+
+<!-- TE ANANI -->
+<div id="panel-teanani" class="panel">
+<div class="card">
+  <div class="card-hdr"><span class="badge b-teal">Te Anani</span><h3>Luxury Pool Stay</h3><span class="prog-inline" id="teanani-prog">0%</span></div>
+  <div class="sec">Chaque jour</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="tat-j1" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Publier stories du jour<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="tat-j2" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Regarder publication du jour dans Agenda › publier<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="tat-j3" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Check et répondre aux messages<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="tat-j4" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Check réservations du jour › envoyer process<span class="freq">QUOTIDIEN</span></li>
+  </ul>
+  <div class="sec">Chaque lundi matin</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="tat-l1" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Envoyer planning de la semaine<span class="freq">LUNDI</span></li>
+    <li class="task-item" data-key="tat-l2" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Publier story du jour<span class="freq">LUNDI</span></li>
+  </ul>
+  <div class="sec">Chaque semaine</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="tat-s1" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Planning story semaine pro<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="tat-s2" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Trier dans dossiers par jour story semaine pro<span class="freq">VENDREDI</span></li>
+    <li class="task-item" data-key="tat-s3" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Planning vidéo semaine pro<span class="freq">MARDI</span></li>
+    <li class="task-item" data-key="tat-s4" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Filmer vidéos semaine pro<span class="freq">MER, JEU</span></li>
+    <li class="task-item" data-key="tat-s5" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Edit vidéos semaine pro<span class="freq">VENDREDI</span></li>
+    <li class="task-item" data-key="tat-s6" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Chercher idées de vidéos<span class="freq">LUNDI</span></li>
+    <li class="task-item" data-key="tat-s7" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Mettre à jour agenda de la semaine pro<span class="freq">VENDREDI</span></li>
+    <li class="task-item" data-key="tat-s8" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Vérifier paiements des résas<span class="freq">MERCREDI</span></li>
+    <li class="task-item" data-key="tat-s9" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Vérifier si suites sont prêtes<span class="freq">JEUDI</span></li>
+  </ul>
+  <div class="sec">Chaque mois</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="tat-m1" data-freq="month" onclick="toggleTask(this)"><span class="cb"></span>Mettre à jour tableau TO DO<span class="freq"></span></li>
+  </ul>
+  <div class="sec">1ère semaine du mois</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="tat-p1" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Batch content contenu du mois pro<span class="freq"></span></li>
+    <li class="task-item" data-key="tat-p2" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Calendrier éditorial des 2 prochains mois<span class="freq"></span></li>
+    <li class="task-item" data-key="tat-p3" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Voir pour événements du mois, mois pro<span class="freq"></span></li>
+    <li class="task-item" data-key="tat-p4" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Changer codes TAT › donner à Tihoti<span class="freq"></span></li>
+    <li class="task-item" data-key="tat-p5" data-freq="month1" onclick="toggleTask(this)"><span class="cb"></span>Planning shooting du mois › contenu du mois pro<span class="freq"></span></li>
+  </ul>
+  <div class="prog-wrap">
+    <div class="prog-lbl"><span>Avancement</span><span id="teanani-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill f-teal" id="teanani-bar" style="width:0%"></div></div>
+  </div>
+  <div class="my-sec">
+    <div class="my-sec-hdr">✏️ Mes tâches</div>
+    <div class="add-row"><input class="add-input" id="teanani-in" placeholder="Ajouter une tâche…" onkeydown="if(event.key==='Enter')addTask('teanani')"><button class="add-btn" onclick="addTask('teanani')">+ Ajouter</button></div>
+    <ul class="custom-list" id="teanani-custom"></ul>
+  </div>
+</div>
+</div>
+
+<!-- MATAIEA -->
+<div id="panel-mataiea" class="panel">
+<div class="card">
+  <div class="card-hdr"><span class="badge b-amber">Mataiea</span><h3>Mataiea Express</h3><span class="prog-inline" id="mataiea-prog">0%</span></div>
+  <div class="sec">Chaque jour</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="me-j1" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Publier menu du jour<span class="freq">QUOTIDIEN</span></li>
+    <li class="task-item" data-key="me-j2" data-freq="day" onclick="toggleTask(this)"><span class="cb"></span>Envoyer message menu du jour<span class="freq">QUOTIDIEN</span></li>
+  </ul>
+  <div class="sec">Chaque semaine</div>
+  <ul class="task-list">
+    <li class="task-item" data-key="me-s1" data-freq="week" onclick="toggleTask(this)"><span class="cb"></span>Voir si pas de promo avec May<span class="freq"></span></li>
+  </ul>
+  <div class="prog-wrap">
+    <div class="prog-lbl"><span>Avancement</span><span id="mataiea-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" style="background:var(--amber)" id="mataiea-bar" style="width:0%"></div></div>
+  </div>
+  <div class="my-sec">
+    <div class="my-sec-hdr">✏️ Mes tâches</div>
+    <div class="add-row"><input class="add-input" id="mataiea-in" placeholder="Ajouter une tâche…" onkeydown="if(event.key==='Enter')addTask('mataiea')"><button class="add-btn" onclick="addTask('mataiea')">+ Ajouter</button></div>
+    <ul class="custom-list" id="mataiea-custom"></ul>
+  </div>
+</div>
+</div>
+
+<!-- PERSO -->
+<div id="panel-perso" class="panel">
+<div class="card">
+  <div class="card-hdr"><span class="badge b-purple">Perso</span><h3>Agenda & tâches</h3></div>
+  <div class="sec">Prochains jours — tous calendriers</div>
+  <div id="perso-all-events"><div class="brief-empty">Chargement…</div></div>
+  <div class="my-sec">
+    <div class="my-sec-hdr">✏️ Mes tâches perso</div>
+    <div class="add-row"><input class="add-input" id="perso-in" placeholder="Ajouter une tâche…" onkeydown="if(event.key==='Enter')addTask('perso')"><button class="add-btn" onclick="addTask('perso')">+ Ajouter</button></div>
+    <ul class="custom-list" id="perso-custom"></ul>
+  </div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STORIES DU JOUR
+// ═══════════════════════════════════════
+const STORY_KEYS = {
+  red:     { key: 'dash_stories_red_v1',     calName: 'RED',      cls: 'c-red',  dot: '#c0392b', fmtBg: '#fdf0ee', fmtColor: '#c0392b' },
+  teanani: { key: 'dash_stories_teanani_v1', calName: 'Te Anani', cls: 'c-teal', dot: '#e07a1a', fmtBg: '#fff4e8', fmtColor: '#e07a1a' },
+};
+let sCurrentModal = { client: null, wk: null, dk: null };
+
+function sGetMonday(d) {
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+}
+function sGetData(c) { try { return JSON.parse(localStorage.getItem(STORY_KEYS[c].key) || '{}'); } catch(e) { return {}; } }
+function sSetData(c, data) { localStorage.setItem(STORY_KEYS[c].key, JSON.stringify(data)); }
+
+function renderStories(dk) {
+  const list  = document.getElementById('storiesList');
+  const count = document.getElementById('storiesCount');
+  if (!list) return;
+  const d = parseDate(dk);
+  const monday = sGetMonday(d);
+  const wk = dateKey(monday);
+  const all = [];
+  Object.keys(STORY_KEYS).forEach(client => {
+    const cfg = STORY_KEYS[client];
+    const data = sGetData(client);
+    const dayStories = (data[wk] && data[wk][dk]) ? data[wk][dk] : [];
+    dayStories.forEach(s => all.push({ ...s, client, wk, dk, cfg }));
+  });
+  all.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  count.textContent = all.length ? all.length + ' story' + (all.length > 1 ? 's' : '') : 'Aucune';
+  if (!all.length) { list.innerHTML = '<div class="stories-empty">Aucune story aujourd\'hui.</div>'; return; }
+  list.innerHTML = all.map(s => `
+    <div class="story-item${s.done ? ' published' : ''}">
+      <div class="story-cb" onclick="sToggle('${s.client}','${s.wk}','${s.dk}','${s.id}')"></div>
+      <div class="story-body">
+        <div class="story-meta">
+          <span class="story-time">${s.time||'09:00'}</span>
+          <span class="story-fmt" style="background:${s.cfg.fmtBg};color:${s.cfg.fmtColor}">${s.format}</span>
+        </div>
+        <div class="story-title">${s.idea}</div>
+        <span class="story-cal ${s.cfg.cls}">${s.cfg.calName}</span>
+      </div>
+      <button class="story-del" onclick="sDelete('${s.client}','${s.wk}','${s.dk}','${s.id}')">✕</button>
+    </div>`).join('');
+}
+
+function sOpenModal(client) {
+  const today = currentDay;
+  const dk = dateKey(today);
+  const wk = dateKey(sGetMonday(today));
+  sCurrentModal = { client, wk, dk };
+  const cfg = STORY_KEYS[client];
+  const MOIS = ['jan','fév','mar','avr','mai','jun','jul','aoû','sep','oct','nov','déc'];
+  document.getElementById('smodal-title').textContent = 'Story — ' + cfg.calName + ' · ' + today.getDate() + ' ' + MOIS[today.getMonth()];
+  document.getElementById('smodal-ok').style.background = cfg.dot;
+  document.getElementById('s-time').value = '09:00';
+  document.getElementById('s-format').value = 'Photo';
+  document.getElementById('s-idea').value = '';
+  document.getElementById('smodal').classList.add('open');
+  setTimeout(() => document.getElementById('s-idea').focus(), 100);
+}
+function sCloseModal() { document.getElementById('smodal').classList.remove('open'); }
+
+function sSaveStory() {
+  const idea = document.getElementById('s-idea').value.trim();
+  if (!idea) { alert('Ajoute une idée !'); return; }
+  const { client, wk, dk } = sCurrentModal;
+  const time   = document.getElementById('s-time').value || '09:00';
+  const format = document.getElementById('s-format').value;
+  const data   = sGetData(client);
+  if (!data[wk])     data[wk] = {};
+  if (!data[wk][dk]) data[wk][dk] = [];
+  data[wk][dk].push({ id: Date.now().toString(), time, format, idea, done: false });
+  sSetData(client, data);
+  sCloseModal();
+  renderStories(dateKey(currentDay));
+}
+function sToggle(client, wk, dk, id) {
+  const data = sGetData(client);
+  if (data[wk] && data[wk][dk]) { const s = data[wk][dk].find(x => x.id === id); if (s) s.done = !s.done; }
+  sSetData(client, data);
+  renderStories(dateKey(currentDay));
+}
+function sDelete(client, wk, dk, id) {
+  const data = sGetData(client);
+  if (data[wk] && data[wk][dk]) data[wk][dk] = data[wk][dk].filter(x => x.id !== id);
+  sSetData(client, data);
+  renderStories(dateKey(currentDay));
+}
+
+// ══════════════════════════════════════════════════════
+// CONFIG WEBHOOKS
+// ══════════════════════════════════════════════════════
+const WEBHOOKS = [
+  { url: 'https://n8n-pw-u56663.vm.elestio.app/webhook/mediak-perso',   calName: 'Perso',          cls: 'c-perso',   dot: '#1a5fa8' },
+  { url: 'https://n8n-pw-u56663.vm.elestio.app/webhook/mediak-red',     calName: 'RED Restaurant',  cls: 'c-red',     dot: '#c0392b' },
+  { url: 'https://n8n-pw-u56663.vm.elestio.app/webhook/mediak-teanani', calName: 'Te Anani',        cls: 'c-teal',    dot: '#0f7c6e' },
+  { url: 'https://n8n-pw-u56663.vm.elestio.app/webhook/mediak-famille', calName: 'Famille',         cls: 'c-famille', dot: '#a0266b' },
+];
+
+// ══════════════════════════════════════════════════════
+// DATE UTILS
+// ══════════════════════════════════════════════════════
+const DAYS   = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+function todayTahiti() {
+  const d = new Date(new Date().toLocaleString('en-US',{timeZone:'Pacific/Tahiti'}));
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate());
+}
+function dateKey(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function parseDate(s) { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function sameDay(a,b) { return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+
+// Retourne le lundi de la semaine contenant d
+function mondayOf(d) {
+  const day = d.getDay(); // 0=dim, 1=lun...
+  const diff = (day === 0) ? -6 : 1 - day;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+}
+// Retourne la clé "semaine" = dateKey du lundi
+function weekKey(d) { return dateKey(mondayOf(d)); }
+// Retourne la clé "mois" = YYYY-MM
+function monthKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+// Est-ce que d est dans la 1ère semaine du mois ? (du 1 au 7)
+function isFirstWeekOfMonth(d) { return d.getDate() <= 7; }
+// Clé "1ère semaine du mois" = YYYY-MM-W1
+function month1Key(d) { return monthKey(d)+'-W1'; }
+
+// ══════════════════════════════════════════════════════
+// STORAGE KEY selon fréquence
+// ══════════════════════════════════════════════════════
+function storageKey(taskKey, freq, d) {
+  switch(freq) {
+    case 'day':    return dateKey(d)    + '|' + taskKey;
+    case 'week':   return weekKey(d)    + '|' + taskKey;
+    case 'month':  return monthKey(d)   + '|' + taskKey;
+    case 'month1': return month1Key(d)  + '|' + taskKey;
+    default:       return dateKey(d)    + '|' + taskKey;
+  }
+}
+
+let currentDay = todayTahiti();
+const todayRef = todayTahiti();
+let allEvents   = JSON.parse(localStorage.getItem('mediak_events') || '[]');
+let taskState   = JSON.parse(localStorage.getItem('mediak_tasks')  || '{}');
+let evDoneState = JSON.parse(localStorage.getItem('mediak_ev_done') || '{}');
+let customTasks = JSON.parse(localStorage.getItem('mediak_custom') || '{"red":[],"teanani":[],"mataiea":[],"perso":[]}');
+
+// ══════════════════════════════════════════════════════
+// FETCH WEBHOOKS EN PARALLÈLE
+// ══════════════════════════════════════════════════════
+async function fetchEvents() {
+  const btn = document.getElementById('syncBtn');
+  const status = document.getElementById('syncStatus');
+  btn.classList.add('spinning');
+  status.textContent = 'Synchro…';
+  try {
+    const results = await Promise.allSettled(
+      WEBHOOKS.map(w => fetch(w.url).then(r => r.text()))
+    );
+    allEvents = [];
+    results.forEach((result, i) => {
+      if (result.status !== 'fulfilled') return;
+      let data;
+      try { data = JSON.parse(result.value); } catch(e) { return; }
+      let items = Array.isArray(data) ? data : (data.events ? data.events : (data.title ? [data] : []));
+      items.forEach(ev => {
+        if (ev && ev.title) {
+          if (!ev.calName) ev.calName = WEBHOOKS[i].calName;
+          if (!ev.cls)     ev.cls     = WEBHOOKS[i].cls;
+          if (!ev.dot)     ev.dot     = WEBHOOKS[i].dot;
+          allEvents.push(ev);
+        }
+      });
+    });
+    localStorage.setItem('mediak_events', JSON.stringify(allEvents));
+    localStorage.setItem('mediak_last_sync', new Date().toISOString());
+    const now = new Date();
+    status.textContent = now.getHours()+'h'+String(now.getMinutes()).padStart(2,'0');
+    renderDay(); renderPersoAll();
+  } catch(e) {
+    console.error(e); status.textContent = 'Erreur ↻';
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+function autoRefresh() {
+  const last = localStorage.getItem('mediak_last_sync');
+  const age  = last ? Date.now() - new Date(last).getTime() : Infinity;
+  if (age > 15*60*1000) fetchEvents();
+  else {
+    if (last) {
+      const t = new Date(last);
+      document.getElementById('syncStatus').textContent = t.getHours()+'h'+String(t.getMinutes()).padStart(2,'0');
+    }
+    renderDay(); renderPersoAll();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// NAVIGATION JOUR
+// ══════════════════════════════════════════════════════
+function changeDay(d) {
+  currentDay = new Date(currentDay.getFullYear(),currentDay.getMonth(),currentDay.getDate()+d);
+  renderDay();
+}
+function goToday() { currentDay = todayTahiti(); renderDay(); }
+
+function renderDay() {
+  const dk = dateKey(currentDay), isToday = sameDay(currentDay,todayRef);
+  document.getElementById('navDayName').textContent = DAYS[currentDay.getDay()];
+  const de = document.getElementById('navDayDate');
+  de.textContent = `${currentDay.getDate()} ${MONTHS[currentDay.getMonth()]} ${currentDay.getFullYear()}`;
+  de.className = 'day-date-el'+(isToday?' is-today':'');
+  document.getElementById('navDaySub').textContent = isToday?'':(currentDay<todayRef?'Passé':'À venir');
+  document.getElementById('todayPill').className = 'today-pill'+(isToday?' show':'');
+  renderBrief(dk,isToday);
+  renderStories(dk);
+  loadTaskStates();
+  updateAllProgress();
+}
+
+// ══════════════════════════════════════════════════════
+// BRIEF
+// ══════════════════════════════════════════════════════
+function getEventsForDay(dk) {
+  const d = parseDate(dk);
+  return allEvents.filter(ev => {
+    if (ev.allDay) {
+      const s = parseDate(ev.date);
+      const e = parseDate(ev.endDate);
+      const eInc = new Date(e.getFullYear(),e.getMonth(),e.getDate()-1);
+      return d >= s && d <= eInc;
+    }
+    return ev.date === dk;
+  }).sort((a,b) => {
+    if (a.allDay&&!b.allDay) return 1;
+    if (!a.allDay&&b.allDay) return -1;
+    return (a.startTime||'').localeCompare(b.startTime||'');
+  });
+}
+
+function evId(ev) {
+  return (ev.title + ev.date + (ev.startTime||'')).replace(/[^a-zA-Z0-9]/g,'').substring(0,30);
+}
+function toggleEvDone(dk, id) {
+  const key = dk + '|' + id;
+  evDoneState[key] = !evDoneState[key];
+  localStorage.setItem('mediak_ev_done', JSON.stringify(evDoneState));
+  renderBrief(dk, sameDay(currentDay, todayRef));
+}
+function evHtml(ev, dk) {
+  const id   = evId(ev);
+  const key  = (dk||dateKey(currentDay)) + '|' + id;
+  const done = evDoneState[key] ? ' ev-done' : '';
+  const desc = ev.desc ? `<div class="ev-desc">${ev.desc.replace(/\n/g,' · ').substring(0,120)}</div>` : '';
+  const badge = `<span class="ev-cal ${ev.cls||'c-default'}">${ev.calName}</span>`;
+  const cb = `<div class="ev-check" onclick="event.stopPropagation();toggleEvDone('${dk||dateKey(currentDay)}','${id}')"></div>`;
+  const click = `onclick="toggleEvDone('${dk||dateKey(currentDay)}','${id}')"`;
+  if (ev.allDay) {
+    return `<div class="ev-row${done}" ${click}><div class="ev-left"><div class="allday-badge">Toute<br>la journée</div><div class="ev-dot" style="background:${ev.dot}"></div></div><div class="ev-info"><div class="ev-title">${ev.title}</div>${desc}${badge}</div>${cb}</div>`;
+  }
+  return `<div class="ev-row${done}" ${click}><div class="ev-left"><div class="ev-time-top">${ev.startTime||''}</div><div class="ev-dot" style="background:${ev.dot}"></div><div class="ev-time-bot">${ev.endTime||''}</div></div><div class="ev-info"><div class="ev-title">${ev.title}</div>${desc}${badge}</div>${cb}</div>`;
+}
+
+function renderBrief(dk,isToday) {
+  const cont  = document.getElementById('briefEvents');
+  const note  = document.getElementById('briefNote');
+  const count = document.getElementById('briefCount');
+  const evs   = getEventsForDay(dk);
+  count.textContent = evs.length===0?'Aucun':evs.length+' événement'+(evs.length>1?'s':'');
+  cont.innerHTML = evs.length===0 ? '<div class="brief-empty">Aucun événement ce jour-là.</div>' : evs.map(evHtml).join('');
+  if (!isToday&&currentDay<todayRef){ note.className='brief-note note-past'; note.innerHTML='🔍 Jour passé.'; }
+  else if (!isToday){ note.className='brief-note note-info'; note.innerHTML='📋 Jour à venir.'; }
+  else { note.className='brief-note note-ok'; note.innerHTML='✅ Bonne journée ! Coche tes tâches au fur et à mesure.'; }
+}
+
+// ══════════════════════════════════════════════════════
+// PERSO — vue globale
+// ══════════════════════════════════════════════════════
+function renderPersoAll() {
+  const cont = document.getElementById('perso-all-events');
+  let html = '';
+  for (let i=-3; i<=14; i++) {
+    const d  = new Date(todayRef.getFullYear(),todayRef.getMonth(),todayRef.getDate()+i);
+    const dk = dateKey(d);
+    const evs = getEventsForDay(dk);
+    if (!evs.length) continue;
+    const isToday = sameDay(d,todayRef);
+    html += `<div style="margin-bottom:12px">
+      <div style="font-size:11px;font-weight:700;color:${isToday?'var(--red)':'var(--muted)'};text-transform:uppercase;letter-spacing:.07em;padding-bottom:4px;margin-bottom:5px;border-bottom:1px solid var(--border)">${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${isToday?' · Aujourd\'hui':''}</div>
+      ${evs.map(ev=>`<div style="margin-bottom:4px">${evHtml(ev,dk)}</div>`).join('')}
+    </div>`;
+  }
+  cont.innerHTML = html || '<div class="brief-empty">Aucun événement sur cette période.</div>';
+}
+
+// ══════════════════════════════════════════════════════
+// TASK STATE — avec logique fréquence
+// ══════════════════════════════════════════════════════
+function loadTaskStates() {
+  document.querySelectorAll('.task-item[data-key]').forEach(li => {
+    const freq = li.dataset.freq || 'day';
+    const sk   = storageKey(li.dataset.key, freq, currentDay);
+    li.classList.toggle('done', taskState[sk] === true);
+  });
+}
+
+function toggleTask(li) {
+  const freq = li.dataset.freq || 'day';
+  const sk   = storageKey(li.dataset.key, freq, currentDay);
+  const done = !li.classList.contains('done');
+  li.classList.toggle('done', done);
+  taskState[sk] = done;
+  localStorage.setItem('mediak_tasks', JSON.stringify(taskState));
+  updateAllProgress();
+}
+
+function updateAllProgress() {
+  ['red','teanani','mataiea'].forEach(c => {
+    const panel = document.getElementById('panel-'+c);
+    const all  = panel.querySelectorAll('.task-item[data-key]');
+    const done = panel.querySelectorAll('.task-item[data-key].done');
+    const pct  = all.length ? Math.round(done.length/all.length*100) : 0;
+    const bar  = document.getElementById(c+'-bar');
+    const pctEl = document.getElementById(c+'-pct');
+    const prog  = document.getElementById(c+'-prog');
+    if(bar) bar.style.width = pct+'%';
+    if(pctEl) pctEl.textContent = pct+'%';
+    if(prog)  prog.textContent  = pct+'%';
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════
+function switchTab(id,btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+// CUSTOM TASKS
+// ══════════════════════════════════════════════════════
+function addTask(client) {
+  const inp = document.getElementById(client+'-in'), txt = inp.value.trim();
+  if(!txt) return;
+  if(!customTasks[client]) customTasks[client]=[];
+  customTasks[client].push({id:Date.now(),text:txt,done:false});
+  saveCustom(); renderCustom(client); inp.value='';
+}
+function toggleCustom(client,id) {
+  const t = customTasks[client].find(t=>t.id===id);
+  if(t) t.done=!t.done;
+  saveCustom(); renderCustom(client);
+}
+function deleteTask(client,id) {
+  customTasks[client]=customTasks[client].filter(t=>t.id!==id);
+  saveCustom(); renderCustom(client);
+}
+function saveCustom() { localStorage.setItem('mediak_custom',JSON.stringify(customTasks)); }
+function renderCustom(client) {
+  const ul=document.getElementById(client+'-custom');
+  if(!ul) return;
+  ul.innerHTML=(customTasks[client]||[]).map(t=>`
+    <li class="custom-item${t.done?' done':''}">
+      <span class="cb" onclick="toggleCustom('${client}',${t.id})"></span>
+      <span style="flex:1;cursor:pointer" onclick="toggleCustom('${client}',${t.id})">${t.text}</span>
+      <button class="del-btn" onclick="deleteTask('${client}',${t.id})">✕</button>
+    </li>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+['red','teanani','mataiea','perso'].forEach(c=>renderCustom(c));
+autoRefresh();
+</script>
+</body>
+</html>
